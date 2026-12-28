@@ -96,6 +96,24 @@ pipeline {
                 }
             }
         }
+
+        stage('Trivy Security Scan') {
+            steps {
+                withEnv(["PATH+DOCKER=/Users/satyam/.docker/bin"]) {
+                    sh '''
+                        echo "Checking Trivy installation..."
+                        /opt/homebrew/bin/trivy --version
+
+                        echo "Scanning Docker image for vulnerabilities..."
+
+                        /opt/homebrew/bin/trivy image \
+                            --severity HIGH,CRITICAL \
+                            --exit-code 0 \
+                            ${IMAGE_NAME}:${IMAGE_TAG}
+                    '''
+                }
+            }
+        }
     }
 
     post {
