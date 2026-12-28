@@ -46,12 +46,19 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 script {
-                    def scannerHome = tool 'SonarScanner'
+                    def scannerHome = tool(
+                        name: 'SonarScanner',
+                        type: 'hudson.plugins.sonar.SonarRunnerInstallation'
+                    )
 
                     withSonarQubeEnv('SonarQube-Local') {
                         dir('react-app') {
                             sh """
-                                \${scannerHome}/bin/sonar-scanner
+                                echo "Checking SonarScanner..."
+                                ${scannerHome}/bin/sonar-scanner --version
+
+                                echo "Running SonarQube Analysis..."
+                                ${scannerHome}/bin/sonar-scanner
                             """
                         }
                     }
