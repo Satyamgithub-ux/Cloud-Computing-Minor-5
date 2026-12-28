@@ -9,6 +9,7 @@ pipeline {
     environment {
         IMAGE_NAME = 'cloud-react-app'
         IMAGE_TAG = "${BUILD_NUMBER}"
+        DOCKERHUB_USERNAME = 'saxyamdevopsdocker'
         JAVA_HOME = '/opt/homebrew/opt/openjdk@21'
     }
 
@@ -56,13 +57,7 @@ pipeline {
                         withEnv(["PATH+JAVA=${JAVA_HOME}/bin"]) {
                             dir('react-app') {
                                 sh """
-                                    echo "Checking Java..."
                                     java -version
-
-                                    echo "Checking SonarScanner..."
-                                    ${scannerHome}/bin/sonar-scanner --version
-
-                                    echo "Running SonarQube Analysis..."
                                     ${scannerHome}/bin/sonar-scanner
                                 """
                             }
@@ -84,10 +79,6 @@ pipeline {
             steps {
                 withEnv(["PATH+DOCKER=/Users/satyam/.docker/bin"]) {
                     sh '''
-                        echo "Checking Docker installation..."
-                        docker --version
-
-                        echo "Building Docker image..."
                         docker build \
                             -t ${IMAGE_NAME}:${IMAGE_TAG} \
                             -f react-app/Dockerfile \
@@ -101,16 +92,38 @@ pipeline {
             steps {
                 withEnv(["PATH+DOCKER=/Users/satyam/.docker/bin"]) {
                     sh '''
-                        echo "Checking Trivy installation..."
-                        /opt/homebrew/bin/trivy --version
-
-                        echo "Scanning Docker image for vulnerabilities..."
-
                         /opt/homebrew/bin/trivy image \
                             --severity HIGH,CRITICAL \
                             --exit-code 0 \
                             ${IMAGE_NAME}:${IMAGE_TAG}
                     '''
+                }
+            }
+        }
+
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
+                    withEnv(["PATH+DOCKER=/Users/satyam/.docker/bin"]) {
+                        sh '''
+                            echo "$DOCKER_PASS" | docker login \
+                                -u "$DOCKER_USER" --password-stdin
+
+                            docker tag ${IMAGE_NAME}:${IMAGE_TAG} \
+                                ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
+
+                            docker push \
+                                ${DOCKER_USER}/${IMAGE_NAME}:${IMAGE_TAG}
+
+                            docker logout
+                        '''
+                    }
                 }
             }
         }
