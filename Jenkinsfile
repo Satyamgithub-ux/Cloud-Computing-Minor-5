@@ -43,18 +43,23 @@ pipeline {
             }
         }
 
-        stage('Docker Build') {
-            steps {
-                sh '''
-                    docker build \
-                    -t ${IMAGE_NAME}:${IMAGE_TAG} \
-                    -f react-app/Dockerfile \
-                    react-app
-                '''
-            }
+        s
+stage('Docker Build') {
+    steps {
+        withEnv(["PATH+DOCKER=/Users/satyam/.docker/bin"]) {
+            sh '''
+                echo "Checking Docker installation..."
+                docker --version
+
+                echo "Building Docker image..."
+                docker build \
+                -t cloud-react-app:${BUILD_NUMBER} \
+                -f react-app/Dockerfile \
+                react-app
+            '''
         }
     }
-
+}
     post {
         success {
             echo 'CI Pipeline completed successfully!'
