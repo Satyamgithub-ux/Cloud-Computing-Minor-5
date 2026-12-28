@@ -9,6 +9,9 @@ pipeline {
     environment {
         IMAGE_NAME = 'cloud-react-app'
         IMAGE_TAG = "${BUILD_NUMBER}"
+
+        JAVA_HOME = '/opt/homebrew/opt/openjdk@21'
+        PATH+JAVA = '/opt/homebrew/opt/openjdk@21/bin'
     }
 
     stages {
@@ -54,6 +57,9 @@ pipeline {
                     withSonarQubeEnv('SonarQube-Local') {
                         dir('react-app') {
                             sh """
+                                echo "Checking Java..."
+                                java -version
+
                                 echo "Checking SonarScanner..."
                                 ${scannerHome}/bin/sonar-scanner --version
 
